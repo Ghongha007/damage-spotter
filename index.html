@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>damage-spotter: building damage from before and after satellite images</title>
+<meta name="description" content="Upload a before and an after satellite image of the same place and get each building coloured by likely damage after a natural disaster, to check. Runs in your browser; the images are not uploaded.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">OSINT JOURNO · verification tool</p>
+    <h1>damage-spotter</h1>
+    <p class="lede">Upload a <b>before</b> and an <b>after</b> satellite image of the same place and get each building
+      coloured by its <b>likely damage to check</b>: no damage, minor damage, major damage or destroyed.</p>
+    <p class="warn"><b>This is a lead, not a damage assessment.</b> It is an AI model's guess, trained on <b>natural
+      disasters only</b> (hurricanes, floods, wildfires, earthquakes, tsunamis, volcanoes, tornadoes). It has never seen
+      war damage, so don't use it for conflict. It misses buildings and mixes up levels, most of all minor and major
+      damage. Check every building yourself in the images, and with other sources: ground photos, official damage
+      surveys and reporting from the place.</p>
+    <p class="private"><b>Your images stay on your computer.</b> The model runs in this browser tab. The page downloads
+      the model (<span id="mb">about 26 MB</span>, once) and its runtime, and never uploads your images.</p>
+  </header>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="row"><button class="primary" type="button" id="loadModel">Load the model</button></div>
+      <progress id="prog" max="1" value="0" hidden></progress>
+      <p id="status" class="status" role="status">Load the model to start. It is cached for next time where your browser allows.</p>
+      <div class="pair">
+        <label class="drop" id="dropPre">
+          <input type="file" id="pre" accept="image/*" disabled>
+          <span class="drop-title">1. Before</span>
+          <span class="drop-sub" id="preName">choose or drop an image</span>
+        </label>
+        <label class="drop" id="dropPost">
+          <input type="file" id="post" accept="image/*" disabled>
+          <span class="drop-title">2. After</span>
+          <span class="drop-sub" id="postName">choose or drop an image</span>
+        </label>
+      </div>
+      <p class="note">The two images must show <b>exactly the same area</b>, lined up, top-down. Crop them to the same
+        place before you upload; if their sizes differ, the after image is stretched to the before image's size.</p>
+      <div class="row samples" id="examples"></div>
+      <p class="note">Examples: pairs from the test part of xBD (Maxar imagery, CC BY-NC 4.0), which the model did not
+        train on. Each shows xBD's own building labels next to the model's result, so you can see where it goes wrong.</p>
+      <div class="controls">
+        <label>Image resolution <input type="number" id="mpp" min="0.05" max="5" step="0.01" placeholder="e.g. 0.5" inputmode="decimal"> metres per pixel (optional)</label>
+      </div>
+      <details class="note"><summary>Why the resolution matters, and where to find it</summary>
+        <p>The model learned from images at about 0.5 m per pixel. If you enter your images' resolution, the page resizes
+          them so buildings reach the model at the size it knows, and gives each building's area in square metres.</p>
+        <p>Satellite providers and open-data pages state the resolution, for example "50 cm". If you don't know it,
+          measure something of known length in the image (a road's width, a sports pitch): its length in metres divided
+          by its length in pixels is the resolution. If you crop or resize the image, measure again.</p></details>
+      <p class="note"><b>What works best:</b> sharp, top-down imagery at about <b>0.3 to 0.8 metres per pixel</b>, before
+        and after from similar angles, with no cloud. Free 10-metre imagery such as Sentinel-2 is far too coarse.</p>
+    </div>
+    <div class="panel">
+      <div id="stage" class="stage" hidden>
+        <div class="row views" role="group" aria-label="What the image shows">
+          <button type="button" data-view="map" class="on">After, with damage</button>
+          <button type="button" data-view="post">After</button>
+          <button type="button" data-view="pre">Before</button>
+          <label class="opacity">Colour <input type="range" id="alpha" min="0" max="100" step="5" value="55"></label>
+        </div>
+        <canvas id="photo" aria-label="The after image with each building coloured by likely damage"></canvas>
+        <p class="note legend" id="legend"></p>
+      </div>
+      <div class="row"><button type="button" class="primary" id="go" disabled>Find damage</button>
+        <button type="button" id="rescan" hidden>Scan again at this resolution</button></div>
+      <p id="info" class="note"></p>
+    </div>
+  </section>
+
+  <section id="out" hidden aria-live="polite">
+    <h2>Buildings found</h2>
+    <p id="summary" class="note"></p>
+    <ul id="tally" class="tally"></ul>
+    <p id="truth" class="note"></p>
+    <div class="row exports">
+      <button type="button" id="dlPng">Download the map (PNG)</button>
+      <button type="button" id="dlCsv">Download buildings (CSV)</button>
+      <button type="button" id="dlJson">Download results (JSON)</button>
+      <button type="button" id="cpMarks">Copy damaged buildings for osint-visuals</button>
+    </div>
+    <p class="note">The CSV and JSON list every building with its likely damage, the share of its pixels at that level,
+      the model's confidence, its area, box and centre. Positions for
+      <a href="https://github.com/Ghongha007/osint-visuals">osint-visuals</a> (major damage and destroyed only) are
+      percentages across and down the image, ready for <code>--mark</code> in its before-after graphic.</p>
+    <p id="copied" class="status" role="status"></p>
+  </section>
+
+  <section class="panel about">
+    <h2>How it works, and how well</h2>
+    <ul>
+      <li>The model is a Siamese U-Net built and trained by OSINT JOURNO, following the design of the xView2 challenge
+        winners: one ResNet-34 network (ImageNet weights) looks at both images, compares them at every scale, and
+        labels each pixel. It was trained on <a href="https://arxiv.org/abs/1911.09296">xBD</a>: 9,168 before/after
+        pairs (xBD's two training sets) from natural disasters around the world, Maxar imagery at about 0.5 m per pixel, with every building outlined
+        and rated on xBD's four-level damage scale. It runs here with <a href="https://onnxruntime.ai/">ONNX Runtime Web</a>.</li>
+      <li id="accuracy"></li>
+      <li>The model colours pixels, not whole buildings. The summary gives the share of all building area at each level.
+        For the downloads, each connected patch of building pixels is one "building" with the level most of its pixels
+        have ("share" says how many did). Where buildings touch, as in dense towns, several merge into one patch, so
+        patch counts can be far too low: in the Palu example it finds about 120 patches where xBD outlines about 590
+        buildings.</li>
+      <li>The damage levels, from xBD's scale: <span id="scale"></span></li>
+      <li>Known limits: natural disasters only, never conflict. The official test images come from the same disasters as
+        training, so a new disaster will score lower: published tests found minor-damage scores about 20% lower and
+        major-damage about 50% lower. Damage the camera can't see from above (inside walls, under an intact roof) is
+        missed. Before and after images that are badly misaligned, taken from very different angles, or in different
+        seasons will produce false damage. xBD's authors say its scale "is not meant as an authoritative damage
+        assessment rating".</li>
+    </ul>
+  </section>
+
+  <footer>
+    Code: <a href="https://github.com/Ghongha007/damage-spotter">github.com/Ghongha007/damage-spotter</a> (MIT). Model:
+    <a href="https://huggingface.co/Ghongha007/damage-spotter-siamunet">Ghongha007/damage-spotter-siamunet</a> (CC BY-NC-SA
+    4.0, non-commercial use only). Training data: xBD, R. Gupta, B. Goodman, N. Patel, R. Hosfelt, S. Sajeev, E. Heim,
+    J. Doshi, K. Lucas, H. Choset and M. Gaston, "Creating xBD: A Dataset for Assessing Building Damage from Satellite
+    Imagery", CVPR Workshops 2019 (CC BY-NC-SA 4.0); imagery from the Maxar Open Data Program (CC BY-NC 4.0). Made by
+    <a href="https://huggingface.co/OSINT-JOURNO">OSINT JOURNO</a>.
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script src="labels.js"></script>
+<script src="damage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

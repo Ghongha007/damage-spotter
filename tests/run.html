@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../style.css"></head><body>
+<!-- Test harness: the real page with the model loaded from tests/local (not published). ?ex=0..2 picks the example. -->
+<script>
+(async () => {
+  const page = await (await fetch("../index.html?v=" + Date.now())).text();
+  document.body.innerHTML = page.replace(/[\s\S]*<body>/, "").replace(/<script[\s\S]*$/, "") + '<pre id="result">waiting</pre>';
+  const load = (src) => new Promise((r) => { const s = document.createElement("script"); s.src = src; s.onload = r; document.body.appendChild(s); });
+  await load("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js");
+  await load("../labels.js?v=" + Date.now()); if (!location.search.includes("hf")) DS_MODEL.url = "local/damage_int8.onnx";
+  await load("../damage.js?v=" + Date.now()); await load("../app.js?v=" + Date.now());
+  // the example images live in ../examples: point the page's fetches there
+  const f0 = window.fetch; window.fetch = (u, o) => f0(String(u).startsWith("examples/") ? "../" + u : u, o);
+  const q = new URLSearchParams(location.search), t0 = performance.now();
+  await DS_APP.example(DS_EXAMPLES[+(q.get("ex") || 0)]);
+  for (let i = 0; i < 600 && !document.getElementById("status").textContent.startsWith("Done"); i++) await new Promise((r) => setTimeout(r, 500));
+  const txt = "RESULT " + document.getElementById("status").textContent + " | total " + ((performance.now() - t0) / 1000).toFixed(1) + "s\n" +
+    document.getElementById("summary").textContent + "\n" + document.getElementById("tally").textContent + "\n" + document.getElementById("truth").textContent;
+  document.getElementById("result").textContent = txt; f0("/result", { method: "POST", body: txt });
+})();
+</script></body></html>

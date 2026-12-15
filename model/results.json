@@ -1,0 +1,9 @@
+{
+ "classes": ["background", "no damage", "minor damage", "major damage", "destroyed"],
+ "crop": 512,
+ "epochs_trained": 40,
+ "best_val_score": 0.755694901935927,
+ "test": {"score": 0.7535720550899898, "loc_f1": 0.8654547929763794, "dmg_f1": 0.7056223102815372, "f1_no_damage": 0.8892827033996582, "f1_minor_damage": 0.5122168660163879, "f1_major_damage": 0.726004958152771, "f1_destroyed": 0.8233417272567749},
+ "hold": {"score": 0.7644844612403696, "loc_f1": 0.8645548820495605, "dmg_f1": 0.7215971380364306, "f1_no_damage": 0.8783504962921143, "f1_minor_damage": 0.5585094690322876, "f1_major_damage": 0.7204150557518005, "f1_destroyed": 0.815527081489563},
+ "note": "xView2-style pixel scores on the official splits: score = 0.3 x building F1 + 0.7 x harmonic mean of the four damage F1s, damage scored on true building pixels. 'un-classified' buildings are ignored. The official splits share disasters with training, so scores on a new disaster will be lower (published tests: minor F1 about 20% lower, major about 50% lower). Reference, same formula: xView2 1st place 0.804 on test (12-model ensemble), its best single ResNet34 model 0.789. Natural disasters only: not trained on conflict damage."
+}
