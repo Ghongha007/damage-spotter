@@ -1,6 +1,6 @@
 # damage-spotter
 
-**Building damage from before and after satellite images, in your browser.** Upload a before and an after image of the same place and every building is coloured by its likely damage after a natural disaster: no damage, minor damage, major damage or destroyed. A lead to check, not a damage assessment.
+**Building damage from before and after satellite images, in your browser or on the command line.** Upload a before and an after image of the same place and every building is coloured by its likely damage after a natural disaster: no damage, minor damage, major damage or destroyed. A lead to check, not a damage assessment.
 
 **Try it:** [huggingface.co/spaces/Ghongha007/damage-spotter](https://huggingface.co/spaces/Ghongha007/damage-spotter), or in [Gelert](https://gelert.osintjourno.com) with OSINT JOURNO's other tools.
 
@@ -14,6 +14,29 @@
 - Three examples from xBD's test split (Palu tsunami, Santa Rosa wildfire, Hurricane Matthew), each shown next to xBD's own building labels.
 
 **Your images stay on your computer.** The model (26 MB) runs in the browser tab with ONNX Runtime Web. Nothing is uploaded.
+
+## On the command line
+
+The same model and the same judgements as the page (the Palu example gives the same 28/0/9/63% and 120 patches), with what a browser tab can't do:
+
+- **No size limit**, and every processor core: about 3 to 4 times faster than the page.
+- **GeoTIFFs**, as files or `https://` links such as Maxar's open data: reads only the area you ask for (`--bbox`), puts the after image on the before image's map grid, reads the resolution itself, and gives every building a longitude and latitude (GeoJSON, for QGIS or Google Earth).
+- **Several after images against one before** (dates, satellites), **a folder of pairs** (`--batch`) or a CSV list (`--pairs`), with one `summary.csv` for all.
+- **An alignment check on every scan**: it measures how far apart the two images are across the picture and warns when standing buildings may be marked destroyed. `--align` moves the after image to line up first, when one shift fits the whole image.
+- **Scan sizes compared** (`--sizes 1024,2048,4096`): for enlarged images such as press images, it scans at each size and reports how much the results agree. If they disagree a lot, it says so.
+
+```
+pip install "damage-spotter[geo] @ git+https://github.com/Ghongha007/damage-spotter"
+damage-spotter before.jpg after.jpg
+damage-spotter before.jpg after.jpg --sizes 1024,2048 --align
+damage-spotter before.tif after-day2.tif after-day9.tif
+damage-spotter --batch folder/          # pairs named *_pre / *_post, or before / after
+damage-spotter PRE.tif POST.tif --bbox=-118.135,34.176,-118.129,34.181
+```
+
+Results go to `damage-spotter-out/`: for each scan the map (`.png`), buildings (`.csv`, `.json`, and `.geojson` for GeoTIFFs), plus `summary.csv`. `damage-spotter --help` lists every option. The model (26 MB) is downloaded once from Hugging Face and checked against its SHA-256; your images stay on your computer. `[geo]` adds rasterio for GeoTIFFs; without it, ordinary images work. Python 3.10 or later.
+
+Tested on Maxar's open-data GeoTIFFs of the Eaton fire read straight from the web: two after images (10 and 14 January 2025) gave the same 16% destroyed for a block of Altadena, and where a building centre lay within 12 m of a CAL FIRE inspection point, destroyed or undamaged matched the inspectors on 96% (215 of 223).
 
 ## How well it works
 
@@ -37,7 +60,8 @@ On xBD's official test split (933 image pairs), with the xView2 challenge formul
 - `examples/`: three xBD test pairs (Maxar imagery, CC BY-NC 4.0)
 - `model/`: model card, results, validation history, int8 check
 - `training/`: the Kaggle scripts (`01_train_xbd.py` trains, `02_check_int8.py` makes and checks the browser model)
-- `tests/`: `node tests/damage.test.js`; `tests/run.html` runs the real page on an example (serve with `python3 tests/serve.py`)
+- `damage_spotter/`: the command line (`core.py` the same maths as `damage.js`, `align.py` the alignment check, `images.py` images and GeoTIFFs, `model.py` the model download, `cli.py`)
+- `tests/`: `node tests/damage.test.js`; `python3 -m unittest tests/test_cli.py`; `tests/run.html` runs the real page on an example or your own pair (serve with `python3 tests/serve.py`)
 
 ## Licences and credits
 

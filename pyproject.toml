@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "damage-spotter"
+version = "0.1.0"
+description = "Colour each building by likely damage in before/after satellite images of a natural disaster: a lead to check, not a damage assessment"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["osint", "satellite-imagery", "disaster-response", "building-damage", "change-detection", "journalism"]
+dependencies = ["numpy", "pillow", "onnxruntime", "scipy"]
+
+[project.optional-dependencies]
+geo = ["rasterio"]
+
+[project.urls]
+Homepage = "https://github.com/Ghongha007/damage-spotter"
+Issues = "https://github.com/Ghongha007/damage-spotter/issues"
+
+[project.scripts]
+damage-spotter = "damage_spotter.cli:main"
+
+[tool.setuptools]
+packages = ["damage_spotter"]

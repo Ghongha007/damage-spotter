@@ -1,2 +1,6 @@
 tests/local/
 *.onnx
+*.egg-info/
+__pycache__/
+damage-spotter-out/
+build/
