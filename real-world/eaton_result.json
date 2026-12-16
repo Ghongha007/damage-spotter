@@ -1,0 +1,75 @@
+{
+ "area_m": [
+  3000.0,
+  2000.0
+ ],
+ "utm11n": [
+  393843.75,
+  3781843.75,
+  396843.75,
+  3783843.75
+ ],
+ "pre": "10400100A17E8600",
+ "post": "10400100A07CE400",
+ "points": 3633,
+ "radius_m": 5.0,
+ "model_levels": [
+  "not found",
+  "no damage",
+  "minor",
+  "major",
+  "destroyed"
+ ],
+ "confusion": {
+  "No Damage": [
+   344,
+   1370,
+   0,
+   3,
+   12
+  ],
+  "Affected (1-9%)": [
+   29,
+   107,
+   0,
+   2,
+   3
+  ],
+  "Minor (10-25%)": [
+   7,
+   23,
+   0,
+   0,
+   0
+  ],
+  "Major (26-50%)": [
+   3,
+   10,
+   2,
+   0,
+   0
+  ],
+  "Destroyed (>50%)": [
+   433,
+   67,
+   0,
+   23,
+   1195
+  ]
+ },
+ "found_pct": {
+  "destroyed": 74.8,
+  "no_damage": 80.1
+ },
+ "destroyed_vs_undamaged": {
+  "tp": 1218,
+  "fn": 67,
+  "fp": 15,
+  "tn": 1370,
+  "recall": 0.948,
+  "precision": 0.988,
+  "f1": 0.967,
+  "accuracy": 0.969
+ },
+ "minutes": 5.5
+}

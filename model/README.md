@@ -38,7 +38,24 @@ xView2 challenge formula: score = 0.3 × building F1 + 0.7 × harmonic mean of t
 
 The int8 model gives the same class as the full-precision model on 99.8% of pixels of the 150-pair sample. For reference, with the same formula on the test split, the xView2 winner scored 0.804 with a 12-model ensemble, and its best single model (also ResNet-34) 0.789.
 
-**Read these numbers with care.** xBD's test and hold splits come from the same disasters as its training splits, so a new disaster will score lower; published tests on unseen disasters found minor-damage F1 about 20% lower and major-damage about 50% lower. Minor damage is the weakest level for every model on this dataset.
+**Read these numbers with care.** xBD's test and hold splits come from the same disasters as its training splits, so a new disaster will score lower (see the real-world test below); published tests on unseen disasters found minor-damage F1 about 20% lower and major-damage about 50% lower. Minor damage is the weakest level for every model on this dataset.
+
+## Real-world test: Eaton fire, Los Angeles, 2025
+
+A disaster the model had never seen, run exactly as the browser page runs it (0.5 m per pixel, 1024-pixel tiles).
+
+- **Images:** Maxar Open Data Program (CC BY-NC 4.0), WorldView-3. Before: 1 January 2025 (24° off-nadir). After: 14 January 2025 (10° off-nadir), so roofs lean differently in the two.
+- **Area:** 3 × 2 km of central Altadena.
+- **Truth:** CAL FIRE's damage inspections (DINS, Eaton fire public view): 3,633 inspected structures in the area. The model's level within 5 m of each inspection point is compared with the inspectors' level.
+
+| Inspectors said | Model: destroyed or major | Model: no damage | Model: no building found |
+|---|---|---|---|
+| Destroyed (1,718) | **1,218 (71%)** | 67 (4%) | 433 (25%) |
+| No damage (1,729) | 15 (1%) | **1,370 (79%)** | 344 (20%) |
+
+Among structures it found, destroyed against undamaged was right 96.9% of the time (precision 0.988, recall 0.948). It found no building at a quarter of destroyed structures (many burned to the foundation) and a fifth of undamaged ones (often under trees). Of 186 partly damaged structures (affected, minor, major), it called almost all undamaged and never said "minor". A wildfire is the easiest case for this model; hurricanes and floods, with more partial damage, will be harder. Script and numbers: `real-world/` in the [code repository](https://github.com/Ghongha007/damage-spotter/tree/main/real-world).
+
+![Eaton fire, Altadena: before (left) and after with the model's levels, with CAL FIRE's inspections as rings: white destroyed, black undamaged, blue partly damaged](eaton-check.jpg)
 
 ## Examples
 

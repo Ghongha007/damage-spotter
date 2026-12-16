@@ -14,6 +14,9 @@ window.DS_MODEL = {
   test: { pairs: 933, score: 0.754, loc_f1: 0.865, per_class: [0.889, 0.512, 0.726, 0.823] },
   // The 8-bit model used here, against the full model, on the same 150 test pairs.
   int8: { pairs: 150, score: 0.738, full_score: 0.743, same_pixels_pct: 99.8 },
+  // a disaster it never saw: the Eaton fire, Los Angeles, January 2025, scored against CAL FIRE's damage inspections
+  // (real-world/eaton.py; real-world/eaton_result.json)
+  eaton: { structures: 3633, found_accuracy_pct: 97, false_destroyed: 15, undamaged: 1729, missed_destroyed_pct: 25, missed_undamaged_pct: 20 },
 };
 // Example pairs from xBD's test split, with the dataset's own building labels for comparison.
 window.DS_EXAMPLES = [

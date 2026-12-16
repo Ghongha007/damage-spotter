@@ -19,6 +19,8 @@
 
 On xBD's official test split (933 image pairs), with the xView2 challenge formula: **0.754** overall (the challenge winner's best single model 0.789, its 12-model ensemble 0.804). Finding buildings 0.865. Damage levels (F1): no damage 0.889, minor 0.512, major 0.726, destroyed 0.823. The 8-bit model used in the browser scores within 0.006 of the full model. Details: [model card](model/README.md).
 
+**On a disaster it never saw**, the Eaton fire in Los Angeles (January 2025), checked against CAL FIRE's inspections of 3,633 structures in Altadena: where it found a building it told destroyed from undamaged correctly 97% of the time, with 15 of 1,729 undamaged structures wrongly marked destroyed. It found no building at 25% of destroyed and 20% of undamaged structures, and called partly damaged ones undamaged. A wildfire is the easiest case. Script, numbers and picture: [`real-world/`](real-world/).
+
 ## Limits
 
 - **Natural disasters only.** Trained on hurricanes, floods, wildfires, earthquakes, tsunamis, volcanic eruptions and tornadoes. It has never seen conflict damage: don't use it for war.
@@ -30,6 +32,7 @@ On xBD's official test split (933 image pairs), with the xView2 challenge formul
 
 ## Files
 
+- `real-world/`: the Eaton fire test (script, results, picture; imagery Maxar CC BY-NC 4.0, inspections CAL FIRE)
 - `index.html`, `app.js`, `damage.js` (tiling, stitching, buildings, exports), `labels.js` (classes, model address, scores), `style.css`
 - `examples/`: three xBD test pairs (Maxar imagery, CC BY-NC 4.0)
 - `model/`: model card, results, validation history, int8 check

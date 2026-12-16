@@ -14,9 +14,17 @@
   $("accuracy").textContent = `Measured on xBD's official test set (${M.test.pairs} image pairs) with the xView2 challenge's ` +
     `formula: overall ${f2(M.test.score)} (the challenge winners' best single model scored 0.79, their 12-model ensemble ` +
     `0.80). Finding buildings: ${f2(M.test.loc_f1)}. Damage levels (F1): ${K.slice(1).map((k, i) => `${k.n.toLowerCase()} ` +
-    `${f2(M.test.per_class[i])}`).join(", ")}. The smaller 8-bit version used here scored ${f2(M.int8.score)} against the ` +
-    `full model's ${f2(M.int8.full_score)} on ${M.int8.pairs} of those pairs, and gave the same answer on ` +
+    `${f2(M.test.per_class[i])}`).join(", ")}. The smaller 8-bit version used here scored ${M.int8.score.toFixed(3)} against the ` +
+    `full model's ${M.int8.full_score.toFixed(3)} on ${M.int8.pairs} of those pairs, and gave the same answer on ` +
     `${M.int8.same_pixels_pct}% of pixels.`;
+  const E = M.eaton;
+  $("realworld").textContent = `Tested on a disaster it had never seen: the Eaton fire in Los Angeles (January 2025), with ` +
+    `Maxar images from 1 and 14 January, against CAL FIRE's house-by-house inspections of ${E.structures.toLocaleString("en")} ` +
+    `structures in central Altadena. Where it found a building, it told destroyed from undamaged correctly ` +
+    `${E.found_accuracy_pct}% of the time, and marked ${E.false_destroyed} of ${E.undamaged.toLocaleString("en")} undamaged ` +
+    `structures as destroyed. It found no building at ${E.missed_destroyed_pct}% of destroyed and ${E.missed_undamaged_pct}% ` +
+    `of undamaged structures (burned to the ground, or under trees), and called almost all partly damaged ones undamaged. ` +
+    `A wildfire is the easiest case: expect less on hurricanes and floods.`;
   $("scale").textContent = K.slice(1).map((k) => `${k.n.toLowerCase()}: ${k.help}`).join("; ") + ".";
   $("legend").innerHTML = K.slice(1).map((k) => `<span class="key" style="background:${k.col}"></span>${esc(k.n)}`).join(" ");
 
