@@ -5,7 +5,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let session = null, view = "map", scanned = null, truth = null;
   const img = { pre: null, post: null }, names = { pre: "before", post: "after" };
-  let res = null;   // { W, H, s, Ww, Hw, cls, conf, list, overlay (canvas at working size) }
+  let res = null;   // { W, H, s, Ww, Hw, cls, conf, list, shares, overlay (canvas at working size) }
+  const auto = { off: false };   // tests can turn the automatic scan off
 
   if (M.bytes) $("mb").textContent = `about ${Math.round(M.bytes / 1e6)} MB`;
   $("loadModel").textContent = `Load the model (${$("mb").textContent})`;
@@ -44,7 +45,7 @@
       status("Starting the model…");
       session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
       $("pre").disabled = $("post").disabled = false; $("prog").hidden = true; $("loadModel").textContent = "Model loaded";
-      status("Ready. Choose the before and after images.", "ok"); ready();
+      status("Ready. Choose the before and after images.", "ok"); if (ready()) run();
     } catch (e) { $("loadModel").disabled = false; $("prog").hidden = true; status("Couldn't load the model: " + e.message + ". Check your connection and try again.", "err"); }
   }
 
@@ -142,7 +143,7 @@
       status(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s${T.length > 1 ? ` (${T.length} parts)` : ""}.`, "ok");
       view = "map"; setView(); list();
     } catch (e) { status("Something went wrong: " + e.message, "err"); }
-    $("go").disabled = false;
+    ready();
   }
 
   function info() {
@@ -157,7 +158,9 @@
     if (n > 30) t += " That's a big area: it may take a few minutes. A tighter crop is faster.";
     $("info").textContent = t;
   }
-  function ready() { $("go").disabled = !(session && img.pre && img.post); }
+  // The button is only for when the scan can't start by itself (images chosen before the model was loaded, or a failed
+  // run): once both images and the model are there the scan runs on its own, and after it the button hides.
+  function ready() { const can = !!(session && img.pre && img.post); $("go").disabled = !can; $("go").hidden = !!res || !can; return can; }
 
   function useFile(which, f, keepTruth) {
     if (!f || !f.type.startsWith("image/")) return Promise.resolve();
@@ -167,7 +170,7 @@
         img[which] = im; names[which] = f.name || which; $(which + "Name").textContent = f.name || which;
         if (!keepTruth) truth = null;
         res = null; scanned = null; $("out").hidden = true; $("stage").hidden = false;
-        view = which === "pre" && !img.post ? "pre" : "post"; setView(); info(); ready(); done();
+        view = which === "pre" && !img.post ? "pre" : "post"; setView(); info(); if (ready() && !auto.off) run(); done();
       };
       im.onerror = () => { status("That file couldn't be read as an image.", "err"); done(); };
       im.src = URL.createObjectURL(f);
@@ -183,8 +186,7 @@
     if (!session) return;
     $("mpp").value = "";   // xBD's own resolution, which the model was trained on
     const get = async (side) => new File([await (await fetch(`examples/${e.id}_${side}.jpg`)).blob()], `${e.id}_${side}.jpg`, { type: "image/jpeg" });
-    await useFile("pre", await get("pre")); await useFile("post", await get("post"), true); truth = e.truth;
-    run();
+    truth = e.truth; img.post = null; await useFile("pre", await get("pre"), true); await useFile("post", await get("post"), true);
   }
   $("examples").innerHTML = EX.map((e, i) => `<button type="button" data-ex="${i}">${esc(e.title)}</button>`).join("");
   $("examples").addEventListener("click", (ev) => { const b = ev.target.closest("[data-ex]"); if (b) example(EX[+b.dataset.ex]); });
