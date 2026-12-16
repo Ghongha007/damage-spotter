@@ -23,9 +23,10 @@ On xBD's official test split (933 image pairs), with the xView2 challenge formul
 
 - **Natural disasters only.** Trained on hurricanes, floods, wildfires, earthquakes, tsunamis, volcanic eruptions and tornadoes. It has never seen conflict damage: don't use it for war.
 - **A new disaster will score lower** than the numbers above, because xBD's test images come from the same disasters as training. Minor and major damage are the least reliable levels.
-- **The two images must be aligned** and taken from similar angles. Misalignment, very different viewing angles or seasons produce false damage.
+- **The two images must be aligned** and taken from similar angles. Misalignment, very different viewing angles or seasons produce false damage. In mountains, two images from different angles can be several metres apart in some places and not others: no single shift lines them up, and standing buildings there get marked destroyed.
 - **It colours pixels, not buildings.** Where buildings touch, several merge into one patch, so patch counts are too low in dense areas. Use the area shares and the map.
 - Works best at about 0.3 to 0.8 m per pixel. Free 10 m imagery (Sentinel-2) is far too coarse.
+- **Image size:** big images are shrunk to at most 4,096 px on the long side, never refused. The Scan size menu (Small 1,024, Medium 2,048, Large 4,096 px) helps with enlarged images such as press images, where a house is hundreds of pixels across: a smaller scan brings buildings closer to the size the model knows.
 
 ## Files
 

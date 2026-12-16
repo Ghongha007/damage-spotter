@@ -22,6 +22,8 @@
 
   function status(t, kind = "") { $("status").textContent = t; $("status").className = "status " + kind; }
   const mpp = () => { const v = parseFloat($("mpp").value); return v > 0 && v < 50 ? v : 0; };
+  const size = () => { const v = $("size").value; return v === "auto" ? "auto" : +v; };
+  const setting = () => `${mpp() || ""}|${size()}`;   // a new resolution or size needs a new scan
 
   // ---- model: download once, keep in the browser's cache where allowed
   async function loadModel() {
@@ -77,7 +79,7 @@
     $("tally").innerHTML = total ? K.slice(1).map((k, i) => `<li><span class="key" style="background:${k.col}"></span><b>${Math.round(sh[i] * 100)}%</b> ${esc(k.n.toLowerCase())}</li>`).join("") : "";
     $("truth").textContent = truth ? `xBD's own labels for this pair (buildings outlined by people): ${K.slice(1).map((k, i) => `${truth[i]} ${k.n.toLowerCase()}`).join(", ")}.` : "";
     $("dlPng").disabled = $("dlCsv").disabled = $("dlJson").disabled = !total; $("cpMarks").disabled = !hurt;
-    $("rescan").hidden = !(res && (mpp() || null) !== scanned);
+    $("rescan").hidden = !(res && setting() !== scanned);
   }
 
   // ---- downloads
@@ -121,8 +123,7 @@
     const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, W, H); return g; }
   async function run() {
     if (!session || !img.pre || !img.post) return;
-    const W = img.pre.naturalWidth, H = img.pre.naturalHeight, s = DS.scaleFor(mpp()), Ww = Math.round(W * s), Hw = Math.round(H * s);
-    if (Math.max(Ww, Hw) > DS.MAX_SIDE) { status(`That's too big to scan here (${Ww} × ${Hw} px after resizing; the limit is ${DS.MAX_SIDE}). Crop to the area you need.`, "err"); return; }
+    const W = img.pre.naturalWidth, H = img.pre.naturalHeight, { s } = DS.workScale(W, H, mpp(), size()), Ww = Math.round(W * s), Hw = Math.round(H * s);
     $("go").disabled = true; $("rescan").hidden = true;
     const A = canvasOf(img.pre, Ww, Hw), B = canvasOf(img.post, Ww, Hw), T = DS.tiles(Ww, Hw);
     const cls = new Uint8Array(Ww * Hw), conf = new Uint8Array(Ww * Hw), t0 = performance.now();
@@ -139,7 +140,7 @@
         DS.writeTile(out.logits.data, t, Ww, cls, conf);
       }
       const { list: L } = DS.buildings(cls, conf, Ww, Hw, 20);
-      res = { W, H, s, Ww, Hw, cls, conf, list: L, shares: DS.areaShares(cls), overlay: overlayCanvas(cls, Ww, Hw) }; scanned = mpp() || null;
+      res = { W, H, s, Ww, Hw, cls, conf, list: L, shares: DS.areaShares(cls), overlay: overlayCanvas(cls, Ww, Hw) }; scanned = setting();
       status(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s${T.length > 1 ? ` (${T.length} parts)` : ""}.`, "ok");
       view = "map"; setView(); list();
     } catch (e) { status("Something went wrong: " + e.message, "err"); }
@@ -148,14 +149,17 @@
 
   function info() {
     if (!img.pre) { $("info").textContent = ""; return; }
-    const W = img.pre.naturalWidth, H = img.pre.naturalHeight, s = DS.scaleFor(mpp()), n = DS.tiles(Math.round(W * s), Math.round(H * s)).length;
-    let t = `${W} × ${H} px${s !== 1 ? `, resized by ${s.toFixed(2)} for ${mpp()} m per pixel` : ""}${n > 1 ? `, compared in ${n} parts` : ""}.`;
+    const W = img.pre.naturalWidth, H = img.pre.naturalHeight, { s, shrunk } = DS.workScale(W, H, mpp(), size());
+    const Ww = Math.round(W * s), Hw = Math.round(H * s), n = DS.tiles(Ww, Hw).length;
+    let t = `${W} × ${H} px`;
+    if (shrunk) t += `: too big to scan at that size, so it is shrunk to ${Ww} × ${Hw}`;
+    else if (s !== 1) t += `, scanned at ${Ww} × ${Hw}${size() === "auto" ? ` for ${mpp()} m per pixel` : ""}`;
+    t += `${n > 1 ? `, in ${n} parts (about ${Math.max(1, Math.round(n * 11 / 60))} min)` : ""}.`;
     if (img.post) {
       const a = W / H, b = img.post.naturalWidth / img.post.naturalHeight;
       if (Math.abs(a / b - 1) > 0.02) t += ` The after image has a different shape (${img.post.naturalWidth} × ${img.post.naturalHeight}): it will be stretched, so check that both show the same area.`;
       else if (img.post.naturalWidth !== W) t += ` The after image is ${img.post.naturalWidth} × ${img.post.naturalHeight} px: it will be resized to match.`;
     }
-    if (n > 30) t += " That's a big area: it may take a few minutes. A tighter crop is faster.";
     $("info").textContent = t;
   }
   // The button is only for when the scan can't start by itself (images chosen before the model was loaded, or a failed
@@ -203,6 +207,7 @@
   document.querySelector(".views").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b && !b.disabled) { view = b.dataset.view; setView(); } });
   $("alpha").addEventListener("input", draw);
   $("mpp").addEventListener("input", () => { info(); if (res) list(); });
+  $("size").addEventListener("change", () => { info(); if (res) list(); });
   $("dlPng").addEventListener("click", () => res && pngExport());
   $("dlCsv").addEventListener("click", () => res && save(new Blob([DS.toCSV(rows())], { type: "text/csv" }), "csv"));
   $("dlJson").addEventListener("click", () => res && jsonExport());

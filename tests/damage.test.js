@@ -16,6 +16,9 @@ for (const [W, H] of [[1024, 1024], [1300, 700], [1025, 2000], [4096, 3000], [60
 assert.deepStrictEqual(D.positions(2000), [0, 896, 976]); assert.deepStrictEqual(D.positions(512, 512, 64), [0]);
 // resolution: 0.5 m is the training resolution; 0.3 m imagery is shrunk, 1 m enlarged, within limits
 assert.strictEqual(D.scaleFor(0), 1); assert.strictEqual(D.scaleFor(0.5), 1); assert.strictEqual(D.scaleFor(0.3), 0.6);
+assert.strictEqual(D.workScale(9655, 5930, 0).s, 4096 / 9655); assert.ok(D.workScale(9655, 5930, 0).shrunk);
+assert.strictEqual(D.workScale(9655, 5930, 0, 2048).s, 2048 / 9655); assert.ok(!D.workScale(9655, 5930, 0, 2048).shrunk);
+assert.strictEqual(D.workScale(1024, 1024, 0.5).s, 1); assert.strictEqual(D.workScale(500, 400, 0, 4096).s, 2);
 assert.strictEqual(D.scaleFor(1), 2); assert.strictEqual(D.scaleFor(0.05), 0.25); assert.strictEqual(D.scaleFor(9), 4);
 // writeTile: a 32 x 32 tile where class 4 wins on the left half and class 0 on the right
 const t = D.tiles(32, 32)[0], n = 32 * 32, lg = new Float32Array(5 * n);

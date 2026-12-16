@@ -47,7 +47,19 @@
         train on. Each shows xBD's own building labels next to the model's result, so you can see where it goes wrong.</p>
       <div class="controls">
         <label>Image resolution <input type="number" id="mpp" min="0.05" max="5" step="0.01" placeholder="e.g. 0.5" inputmode="decimal"> metres per pixel (optional)</label>
+        <label>Scan size <select id="size">
+          <option value="auto" selected>Automatic</option>
+          <option value="1024">Small: 1,024 px (fastest)</option>
+          <option value="2048">Medium: 2,048 px</option>
+          <option value="4096">Large: 4,096 px (slowest)</option>
+        </select></label>
       </div>
+      <details class="note"><summary>Which scan size to pick</summary>
+        <p>The model knows buildings at the size they appear at about 0.5 m per pixel: a house about 20 to 30 pixels
+          across. Big images are scanned at up to 4,096 pixels, and anything bigger is shrunk to fit.</p>
+        <p>Enlarged images, such as press images where a house is hundreds of pixels across, work better at a
+          <b>smaller</b> scan size: try Small or Medium and compare. A bigger scan size is not more accurate; it only
+          helps when the buildings in the scan are still about 20 to 30 pixels across.</p></details>
       <details class="note"><summary>Why the resolution matters, and where to find it</summary>
         <p>The model learned from images at about 0.5 m per pixel. If you enter your images' resolution, the page resizes
           them so buildings reach the model at the size it knows, and gives each building's area in square metres.</p>
@@ -56,6 +68,9 @@
           by its length in pixels is the resolution. If you crop or resize the image, measure again.</p></details>
       <p class="note"><b>What works best:</b> sharp, top-down imagery at about <b>0.3 to 0.8 metres per pixel</b>, before
         and after from similar angles, with no cloud. Free 10-metre imagery such as Sentinel-2 is far too coarse.</p>
+      <p class="note"><b>The images must line up.</b> Lay one over the other: if buildings don't sit in the same place,
+        the model compares different spots and marks standing buildings as destroyed. Hills and mountains photographed
+        from two different angles often can't be lined up everywhere; trust the result only where they match.</p>
     </div>
     <div class="panel">
       <div id="stage" class="stage" hidden>

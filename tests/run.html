@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../style.css"></head><body>
-<!-- Test harness: the real page with the model loaded from tests/local (not published). ?ex=0..2 picks the example. -->
+<!-- Test harness: the real page with the model loaded from tests/local (not published). ?ex=0..2 picks the example, or ?pre=&post=&size= a pair in tests/local. -->
 <script>
 (async () => {
   const page = await (await fetch("../index.html?v=" + Date.now())).text();
@@ -11,9 +11,14 @@
   // the example images live in ../examples: point the page's fetches there
   const f0 = window.fetch; window.fetch = (u, o) => f0(String(u).startsWith("examples/") ? "../" + u : u, o);
   const q = new URLSearchParams(location.search), t0 = performance.now();
-  await DS_APP.example(DS_EXAMPLES[+(q.get("ex") || 0)]);
+  if (q.get("pre")) {   // ?pre=local/a.jpg&post=local/b.jpg&size=2048: your own pair (tests/local is not published)
+    document.getElementById("size").value = q.get("size") || "auto"; await DS_APP.loadModel();
+    const f = async (u) => new File([await (await window.fetch(u, { cache: "no-store" })).blob()], u.split("/").pop(), { type: "image/jpeg" });
+    try { await DS_APP.useFile("pre", await f(q.get("pre"))); await DS_APP.useFile("post", await f(q.get("post"))); }
+    catch (e) { f0("/result", { method: "POST", body: "ERROR " + e.message }); return; }
+  } else await DS_APP.example(DS_EXAMPLES[+(q.get("ex") || 0)]);
   for (let i = 0; i < 600 && !document.getElementById("status").textContent.startsWith("Done"); i++) await new Promise((r) => setTimeout(r, 500));
-  const txt = "RESULT " + document.getElementById("status").textContent + " | total " + ((performance.now() - t0) / 1000).toFixed(1) + "s\n" +
+  const txt = "RESULT " + document.getElementById("info").textContent + " | " + document.getElementById("status").textContent + " | total " + ((performance.now() - t0) / 1000).toFixed(1) + "s\n" +
     document.getElementById("summary").textContent + "\n" + document.getElementById("tally").textContent + "\n" + document.getElementById("truth").textContent;
   document.getElementById("result").textContent = txt; f0("/result", { method: "POST", body: txt });
 })();

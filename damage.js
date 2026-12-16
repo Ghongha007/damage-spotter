@@ -14,6 +14,17 @@
     return Math.max(0.25, Math.min(4, mpp / TRAIN_MPP));
   }
 
+  // The working size: how much to resize the images before the scan. size "auto" uses the resolution if given (else
+  // the image as it is); a number makes the longest side that many pixels. Anything over MAX_SIDE is shrunk to fit,
+  // never refused. Returns { s, shrunk }.
+  function workScale(W, H, mpp, size = "auto") {
+    const L = Math.max(W, H);
+    let s = size === "auto" || !(size > 0) ? scaleFor(mpp) : Math.min(2, size / L);
+    const shrunk = L * s > MAX_SIDE;
+    if (shrunk) s = MAX_SIDE / L;
+    return { s, shrunk };
+  }
+
   // Tile start positions along one axis of length N: every TILE - OVERLAP, the last one pinned to the edge.
   function positions(N, size = TILE, overlap = OVERLAP) {
     if (N <= size) return [0];
@@ -109,5 +120,5 @@
   // Positions as "X%,Y%,text" for the osint-visuals graphics skills (for example before-after's --mark).
   const marks = (rows) => rows.map((r) => `--mark "${r.centre_x_pct}%,${r.centre_y_pct}%,${r.number} ${r.damage.replace(/"/g, "'")}"`);
 
-  root.DS = Object.assign(root.DS || {}, { TILE, OVERLAP, TRAIN_MPP, MAX_SIDE, ceil32, scaleFor, positions, bounds, tiles, toTensorData, writeTile, buildings, counts, areaShares, records, toCSV, marks });
+  root.DS = Object.assign(root.DS || {}, { TILE, OVERLAP, TRAIN_MPP, MAX_SIDE, ceil32, scaleFor, workScale, positions, bounds, tiles, toTensorData, writeTile, buildings, counts, areaShares, records, toCSV, marks });
 })(typeof window !== "undefined" ? window : globalThis);
